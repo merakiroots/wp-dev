@@ -5,7 +5,7 @@ import { createWorkspaceMcpServer } from './server.js';
 import { createWorkspaceConfig } from './lib/workspace.js';
 
 const config = createWorkspaceConfig();
-const host = process.env.MCP_HOST ?? '127.0.0.1';
+const host = process.env.MCP_HOST ?? '0.0.0.0';
 const port = Number.parseInt(process.env.MCP_PORT ?? '', 10) || 8787;
 
 const app = createMcpExpressApp();

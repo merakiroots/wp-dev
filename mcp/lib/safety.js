@@ -6,8 +6,11 @@ export const DEFAULT_EXCLUDES = [
   'node_modules/**',
   'vendor/**',
   'wp-content/uploads/**',
+  '**/wp-content/uploads/**',
   'wp-content/**/vendor/**',
+  '**/wp-content/**/vendor/**',
   'wp-content/**/node_modules/**',
+  '**/wp-content/**/node_modules/**',
 ];
 
 const SECRET_BASENAMES = [
@@ -24,6 +27,22 @@ const SECRET_BASENAMES = [
 
 const SECRET_EXTENSIONS = new Set(['.key', '.pem', '.p12', '.pfx', '.jks', '.keystore']);
 const ALWAYS_BLOCKED_WP_CLI_COMMANDS = new Set(['eval', 'eval-file', 'shell']);
+const READ_ONLY_COMPOSER_COMMANDS = new Set([
+  'about',
+  'audit',
+  'browse',
+  'check-platform-reqs',
+  'diagnose',
+  'fund',
+  'licenses',
+  'outdated',
+  'show',
+  'status',
+  'suggests',
+  'validate',
+  'why',
+  'why-not',
+]);
 const READ_ONLY_WP_CLI_PAIRS = new Set([
   'cache type',
   'cli version',
@@ -96,7 +115,8 @@ export function isDeniedReadPath(workspaceRoot, targetPath) {
     return true;
   }
 
-  if (rel === 'wp-content/uploads' || rel.startsWith('wp-content/uploads/')) {
+  const uploadIndex = parts.findIndex((part, index) => part === 'wp-content' && parts[index + 1] === 'uploads');
+  if (uploadIndex !== -1) {
     return true;
   }
 
@@ -154,6 +174,21 @@ export function isReadOnlyWpCliArgs(args) {
   }
 
   return READ_ONLY_WP_CLI_PAIRS.has(`${primary} ${secondary ?? ''}`.trim());
+}
+
+export function isReadOnlyComposerArgs(args) {
+  const cleanArgs = sanitizeCommandArgs(args, { maxArgs: 20, maxArgLength: 400 });
+  const positional = cleanArgs.filter(arg => !arg.startsWith('-')).map(arg => arg.toLowerCase());
+
+  if (positional.length === 0) {
+    return false;
+  }
+
+  if (cleanArgs.includes('--help') || cleanArgs.includes('-h')) {
+    return true;
+  }
+
+  return READ_ONLY_COMPOSER_COMMANDS.has(positional[0]);
 }
 
 export function isMutationAllowed(env = process.env) {

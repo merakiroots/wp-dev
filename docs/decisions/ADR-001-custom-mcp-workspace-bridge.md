@@ -22,10 +22,13 @@ Expose a conservative tool surface:
 - Workspace status and git/Docker diagnostics.
 - Source file listing, safe file reads, and ripgrep search.
 - WordPress debug-log reads.
+- PHP syntax linting and read-only Composer inspection.
 - WP-CLI through the `wpcli` Compose service.
 - Predefined quality checks for PHP and Node workflows.
 
-Default behavior is read-and-diagnose. Write-capable Docker and WP-CLI operations require `MCP_ALLOW_MUTATIONS=true`. Secret-like files, dependency directories, uploads, `.git`, and `.vscode` are blocked from read tools.
+Default behavior is read-and-diagnose. Write-capable Docker, Composer, and WP-CLI operations require `MCP_ALLOW_MUTATIONS=true`. Secret-like files, dependency directories, uploads, `.git`, and `.vscode` are blocked from read tools, including when WordPress lives under a nested root such as `wp-docker-template`.
+
+Read-only WP-CLI commands skip plugin/theme bootstrap by default to keep common diagnostics within browser/client request timeouts. WooCommerce `wp wc ...` commands keep the full bootstrap because they need WooCommerce loaded.
 
 ## Alternatives Considered
 
@@ -46,6 +49,7 @@ Deferred until there is a separate remote WordPress/dev environment to target.
 
 ## Consequences
 - Agents can inspect and diagnose the real local workspace through a repeatable MCP interface.
+- Docker-backed tools follow the detected Compose root instead of assuming Compose files live at the repo root.
 - Remote ChatGPT access still needs an HTTPS tunnel or hosted environment.
 - Production sharing requires OAuth or another approved auth boundary before exposing private workspace data.
 - The MCP bridge has its own tests and documentation, so future changes can be made safely.
